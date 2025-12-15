@@ -1,0 +1,60 @@
+#include <Arduino.h>
+
+float voltatge_motors = 3;
+float corrent_motors = 0.15;
+float potencia_motors_base = voltatge_motors * corrent_motors * 4; 
+
+float voltatge_panell = 3.0;      
+float corrent_panell = 0.1;       
+float potencia_panell = voltatge_panell * corrent_panell;
+
+int consum = 10;                
+float percentatge_bateria = 0.5; 
+
+unsigned long temps = 0;
+
+void imprimir() {
+  float potencia_motors_actual = potencia_motors_base * (consum / 100.0);
+  Serial.print("Bateria: "); Serial.print(percentatge_bateria * 100.0); Serial.print("% | ");
+  Serial.print("Vbat aprox.: "); Serial.print(3.7 * percentatge_bateria); Serial.print(" V | ");
+  Serial.print("Potència panell: "); Serial.print(potencia_panell); Serial.print(" W | ");
+  Serial.print("Consum: "); Serial.print(consum); Serial.print("% | ");
+  Serial.print("Potència motors: "); Serial.println(potencia_motors_actual);
+}
+
+void actualitzar() {
+  float potencia_motors_actual = potencia_motors_base * (consum / 100.0);
+ 
+  potencia_panell = voltatge_panell * corrent_panell;
+  float potencia_neta = potencia_panell - potencia_motors_actual;
+  percentatge_bateria += potencia_neta * 0.0001;
+  if (percentatge_bateria > 1.0) percentatge_bateria = 1.0;
+  if (percentatge_bateria < 0.0) percentatge_bateria = 0.0;
+}
+
+void processar(String comanda) {
+  comanda.trim();
+  if (comanda.startsWith("CONSUM")) {
+    consum = comanda.substring(6).toInt();
+    Serial.println("Consum ajustat.");
+  } else if (comanda == "ESTAT") {
+    imprimir();
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("Emulador iniciat.");
+}
+
+void loop() {
+  if (Serial.available()) {
+    String comanda = Serial.readStringUntil('\n');
+    processar(comanda);
+  }
+  if (millis() - temps > 1000) {
+    actualitzar();
+    imprimir();
+    temps = millis();
+  }
+}
